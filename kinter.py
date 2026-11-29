@@ -1,11 +1,12 @@
 import customtkinter as ctk
 
 ctk.set_appearance_mode("system")      # "light", "dark", or "system"
-ctk.set_default_color_theme("blue")    # "blue", "green", or "dark-blue"
+ctk.set_default_color_theme("green")    # "blue", "green", or "dark-blue"
 
 root = ctk.CTk()
 root.title("My App")
 root.geometry("320x400")
+root.configure(fg_color="#a5cb52")
 
 frame = ctk.CTkFrame(root)
 frame.pack(fill="both", expand=True, padx=16, pady=16)
