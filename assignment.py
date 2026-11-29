@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import customtkinter as ctk
 import os
 import sys
@@ -11,9 +10,10 @@ app = ctk.CTk(className="PasswordGenerator")                        # the window
 app.title("Infinite password generator")
 app.geometry("600x850")
 app.configure(fg_color="#EEF3FF")  
-=======
-print("hello world")
-print("billulu")
-print("Leda is here!")
 
->>>>>>> c4a1f8315b3728a42a6286953b3a37009272b8db
+
+
+
+
+if __name__ == "__main__":
+    app.mainloop()
