@@ -336,25 +336,45 @@ class SignUpPage(ctk.CTkFrame):
         super().__init__(parent, fg_color=BG)
         self.app = app
 
-        ctk.CTkButton(self,
+        back = ctk.CTkFrame(self, fg_color="transparent")
+        back.place(relx=0.01,rely=0.05,anchor="w") 
+
+
+        content_frame = ctk.CTkFrame(self, fg_color="transparent")
+        content_frame.place(relx=0.5,rely=0.4,anchor="center") 
+
+        ctk.CTkButton(back,
             text="← Back",
             width=80,
             text_color=BTN_TEXT,
-            command=lambda: app.show_page(MainPage)).pack(anchor="w", padx=15, pady=15)
-
-        content_frame = ctk.CTkFrame(self, fg_color="transparent")
-        content_frame.place(relx=0.5, rely=0.4, anchor="center") 
+            command=lambda: app.show_page(MainPage)).pack(anchor="w", padx=15, pady=15) 
+        
+        ctk.CTkLabel(self,
+            text="Super Duper SignUp",
+            font=("Arial", 25, "bold"),
+            text_color=TEXT).place(relx=0.5,rely=0.2,anchor="center")
 
         
         ctk.CTkLabel(content_frame,
             text="Enter your username:",
             font=("Arial",15),
-            text_color=TEXT).pack(side="left")
+            text_color=TEXT).grid(row=0,column=0)
+
+        grid = ctk.CTkEntry(content_frame,
+                    placeholder_text="Mitsotakos",
+                    font=("Arial",15),
+                    text_color=TEXT)
+        grid.grid(row=0,column=1,padx=5)
 
         ctk.CTkLabel(content_frame,
-                    text="Enter your username:",
+                    text="Enter your password:",
                     font=("Arial",15),
-                    text_color=TEXT).pack(side="left")
+                    text_color=TEXT).grid(row=1,column=0)
+        
+        ctk.CTkEntry(content_frame,
+                    placeholder_text="Mitsotakis forever",
+                    font=("Arial",15),
+                    text_color=TEXT).grid(row=1,column=1,padx=5)
 
         
             
