@@ -349,7 +349,14 @@ class SignUpPage(ctk.CTkFrame):
         ctk.CTkLabel(content_frame,
             text="Enter your username:",
             font=("Arial",15),
-            text_color=TEXT).pack(side=)
+            text_color=TEXT).pack(side="left")
+
+        ctk.CTkLabel(content_frame,
+                    text="Enter your username:",
+                    font=("Arial",15),
+                    text_color=TEXT).pack(side="left")
+
+        
             
 
 if __name__ == "__main__":
@@ -359,3 +366,5 @@ if __name__ == "__main__":
     app = TennisApp()
     app.fill_db()
     app.mainloop()
+
+
