@@ -48,7 +48,7 @@ class TennisApp(ctk.CTk):
 
         # the main loop that builds all our pages once
         self.pages = {}                                             # the dictionary that holds our interfaces
-        for Page in (MainPage, SchedulePage):
+        for Page in (MainPage, SchedulePage, SignUpPage):
             page = Page(container, self)
             page.grid(row=0, column=0, sticky="nsew")               # and puts each interface on top of each other on the same place (0,0), like stacked papers
             self.pages[Page] = page                                 # finally, saves the interface in our dictionary so that we can use em later on
@@ -62,12 +62,12 @@ class TennisApp(ctk.CTk):
 
 
     # TEMPORARY, SIGN UP IS UNDER CONSTRUCTION
-    def open_sign_up(self):
-        print("TODO: sign up page")
+    def sign_up(self):
+        print("TODO: sign up information sent to db")
 
 
     def open_sign_in(self):
-        print("TODO: sign in page")
+        print("TODO: sign in from db")
 
 
 
@@ -96,7 +96,7 @@ class MainPage(ctk.CTkFrame):                                          # MainPag
                       text_color=BTN_TEXT,
                       width=240,
                       height=45,
-                      command=app.open_sign_up).pack(pady=8)
+                      command=lambda: app.show_page(SignUpPage)).pack(pady=8)
         
         ctk.CTkButton(content_frame,
                       text="View our schedule",
@@ -308,6 +308,26 @@ class SchedulePage(ctk.CTkFrame):
 
 
 
+class SignUpPage(ctk.CTkFrame):
+    def __init__(self, parent, app):
+        super().__init__(parent, fg_color=BG)
+        self.app = app
+
+        ctk.CTkButton(self,
+            text="← Back",
+            width=80,
+            text_color=BTN_TEXT,
+            command=lambda: app.show_page(MainPage)).pack(anchor="w", padx=15, pady=15)
+
+        content_frame = ctk.CTkFrame(self, fg_color="transparent")
+        content_frame.place(relx=0.5, rely=0.4, anchor="center") 
+
+        
+        ctk.CTkLabel(content_frame,
+            text="Enter your username:",
+            font=("Arial",15),
+            text_color=TEXT).pack(side=)
+            
 
 if __name__ == "__main__":
     ctk.set_appearance_mode("light")                        # "dark", "light" or "system"
