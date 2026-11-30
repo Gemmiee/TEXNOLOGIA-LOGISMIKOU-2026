@@ -1,39 +1,315 @@
+# --------------------------------------------------------------------
+# ΤΟ ΟΛΟΚΛΗΡΩΜΕΝΟ ASSIGNMENT, εδω θα μπαινουν μονο τα final features
+# --------------------------------------------------------------------
+
+import calendar
+from datetime import date, timedelta
+
 import customtkinter as ctk
-import os
-import sys
 
-# potential colors for UI
-# tennis ball #e7f849
-# #d8e846
-# other green potential for bg #a5cb52
 
-ctk.set_appearance_mode("light")                                   # "dark", "light" or "system"
-ctk.set_default_color_theme("green")
+BG = "#ecf894"
+TEXT = "#5f311f"
+BTN_TEXT = "#fffaf7"
+CARD = "#fffaf7"
+HOVER = "#d8e846"
+SELECTED = "#a5cb52"
 
-app = ctk.CTk(className="TennisReservations")                        # the window; className lets Linux match it to the menu entry + icon
-app.title("Tennis Reservations")
-app.geometry("600x850")
-app.configure(fg_color="#ecf894")  
 
-h1_lbl = ctk.CTkLabel(app, text="Super Duper non fake Tennis Club",
-                        font=("Arial", 25, "bold"),
-                        text_color="#5f311f",
-)
-h1_lbl.pack(pady=5)
+def sample_bookings():
+    # fake test bookings
+    today = date.today()
+    return {
+        today: ["17:00 - 18:00 Private lesson"],
+        today + timedelta(days=2): ["12:00 - 13:00  Kids class"],
+        today + timedelta(days=5): ["09:00 - 10:00  Doubles practice", "17:00 - 18:00  Advanced group"],
+        today - timedelta(days=3): ["11:00 - 12:00  Private lesson"],
+    }
 
-hand_note_lbl = ctk.CTkLabel(app, text="Make an account to book your class.",
-                        font=("Arial", 15),
-                        text_color="#5f311f",
-)
-hand_note_lbl.pack(pady=(0,5))
 
-sign_in_btn = ctk.CTkButton(app, text="Sign Up",
-                            font=("Arial", 20),
-                            text_color="#fffaf7"
-                            )
-sign_in_btn.pack(pady=5)
+# --------------- THE PARENT WINDOW --------------
+# basically everything will exist in this window to prevent all our interfaces from
+# opening on πεντακοσια παραθυρα
+
+class TennisApp(ctk.CTk):
+    def __init__(self):
+        super().__init__(className="TennisReservations")
+        self.title("Tennis Reservations")
+        self.geometry("600x850")
+        self.configure(fg_color=BG)
+
+        self.bookings = sample_bookings()
+
+        container = ctk.CTkFrame(self, fg_color=BG)
+        container.pack(fill="both", expand=True)
+        container.grid_rowconfigure(0, weight=1)
+        container.grid_columnconfigure(0, weight=1)
+
+
+        # the main loop that builds all our pages once
+        self.pages = {}                                             # the dictionary that holds our interfaces
+        for Page in (MainPage, SchedulePage):
+            page = Page(container, self)
+            page.grid(row=0, column=0, sticky="nsew")               # and puts each interface on top of each other on the same place (0,0), like stacked papers
+            self.pages[Page] = page                                 # finally, saves the interface in our dictionary so that we can use em later on
+
+        self.show_page(MainPage)                                    # always show the first screen upon start
+
+
+    # raises the selected page to the top so that they appear on the parent window
+    def show_page(self, page_class):
+        self.pages[page_class].tkraise()                            # tkraise basically means "raise this widget on the very top"
+
+
+    # TEMPORARY, SIGN UP IS UNDER CONSTRUCTION
+    def open_sign_up(self):
+        print("TODO: sign up page")
+
+
+    def open_sign_in(self):
+        print("TODO: sign in page")
+
+
+
+# --------------- STARTING WINDOW --------------
+class MainPage(ctk.CTkFrame):                                          # MainPage is a CTk Frame. Frame is the parent and MainPage becomes the child and inherits everything from CTk Frame
+    def __init__(self, parent, app):
+        super().__init__(parent, fg_color=BG)
+
+        content_frame = ctk.CTkFrame(self, fg_color="transparent")
+        content_frame.place(relx=0.5, rely=0.4, anchor="center")       # .place put an element at an exact positon rather than pad. Relx 0.5 aka means middle on the x axis
+                                                                       # and anchor="center" basically puts the pin on the element group IN THE MIDDLE, and not on north-west (which is the default)
+
+        ctk.CTkLabel(content_frame,
+                     text="Super Duper non fake Tennis Club",
+                     font=("Arial", 25, "bold"),
+                     text_color=TEXT).pack(pady=5)
+        
+        ctk.CTkLabel(content_frame,
+                     text="Make an account to book your class.",
+                     font=("Arial", 15),
+                     text_color=TEXT).pack(pady=(0, 30))
+
+        ctk.CTkButton(content_frame,
+                      text="Sign Up",
+                      font=("Arial", 20),
+                      text_color=BTN_TEXT,
+                      width=240,
+                      height=45,
+                      command=app.open_sign_up).pack(pady=8)
+        
+        ctk.CTkButton(content_frame,
+                      text="View our schedule",
+                      font=("Arial", 20),
+                      text_color=BTN_TEXT,
+                      width=240,
+                      height=45,
+                      command=lambda: app.show_page(SchedulePage)).pack(pady=8)     # calls out the schedule page
+
+
+
+# --------------- CALENDAR WINDOW --------------
+class CalendarView(ctk.CTkFrame):
+    def __init__(self, parent, bookings, on_select):
+        super().__init__(parent, fg_color=CARD, corner_radius=12)
+        self.bookings = bookings
+        self.on_select = on_select
+        self.selected = None
+        today = date.today()
+        self.year, self.month = today.year, today.month
+
+        header_frame = ctk.CTkFrame(self, fg_color="transparent")
+        header_frame.pack(fill="x", padx=12, pady=(12, 0))                          # fill="x" basically stretches the "<" and ">" arrows so that they cover the entire x axis of the header frame
+
+        ctk.CTkButton(header_frame,
+                      text="<",
+                      width=36,
+                      text_color=BTN_TEXT,
+                      command=lambda: self.change_month(-1)).pack(side="left")      # calls def change.month
+        
+        ctk.CTkButton(header_frame,
+                      text=">",
+                      width=36,
+                      text_color=BTN_TEXT,
+                      command=lambda: self.change_month(1)).pack(side="right")      # calls def change.month
+        
+        self.month_lbl = ctk.CTkLabel(header_frame,
+                                      text="",
+                                      font=("Arial", 18, "bold"),
+                                      text_color=TEXT)
+        self.month_lbl.pack(side="left", expand=True)
+
+        self.days_frame = ctk.CTkFrame(self, fg_color="transparent")
+        self.days_frame.pack(padx=12, pady=12)
+
+        for col, name in enumerate(calendar.day_abbr):                              # gets the week names using day_abbr (from the calendar library) and stores them in "name"
+            ctk.CTkLabel(self.days_frame,
+                         text=name,
+                         width=60,
+                         text_color=TEXT,
+                         font=("Arial", 13, "bold")).grid(row=0, column=col)        # keeps the same row, changes column
+
+
+        self.cells = []                                                             # list where we will store the date buttons
+        for i in range(42):                                                         # 6 weeks x 7 days = 42 buttons, made once and reused for every month
+            btn = ctk.CTkButton(self.days_frame,
+                                text="",                                            # blank here, because def draw will write on it
+                                width=60,
+                                height=50,
+                                font=("Arial", 14),
+                                text_color=TEXT,
+                                hover_color=HOVER,
+                                border_color=TEXT)                                  # border to mark today's date
+            btn.grid(row=i // 7 + 1, column=i % 7, padx=2, pady=2)
+            # ^^ LOGIC BEHIND THIS:
+            # Row( η σειρα) = κανει i div 7 aka ποσες φορες χωραει το 7 στο i? Αν το ι ειναι 6, row = 0.
+            # Το +1 μπαινει επειδη στο grid μας, την σειρα 0 την χρησιμοποιουμε για να κανουμε display τις μερες της εβδομαδας, αρα πρεπει να παμε μια  σειρα κατω.
+            # Column( η στηλη) = κανει i mod 7 aka τι υπολοιπο μας βγαζει η διαιρεση, ωστε να αλλαζουμε columns συνεχεια και οταν φτασουμε στο 7 mod 7 = 0 να παμε παλι στην αρχη της στηλης
+            
+            self.cells.append(btn)                                                  # stores all of the date buttons in our list
+
+        self.buttons = {}                                                           # shows: "date" -> *its month button which took from the cells list*  EXAMPLE: date(2926, 11, 30) -> *the button that matches 30*
+        self.draw()                                                                 # draws inside all the empty date buttons
+
+
+    def change_month(self, step):
+        m = self.month - 1 + step
+        self.year += m // 12
+        self.month = m % 12 + 1
+        self.draw()
+
+
+    def select(self, day):
+        old = self.buttons.get(self.selected)                                       # stores and rememebers if a button is clicked. If no button is clicked, its 'NONE'
+        if old:
+            old.configure(fg_color=BG)                                              # if there was an old selected button on screen, turn its color back to normal since its not selected anymore
+        self.selected = day
+        self.buttons[day].configure(fg_color=SELECTED)                              # find the clicked day's button and make it green
+        self.on_select(day)                                                         # passes the selected date to SchedulePage
+
+
+
+    """ the most important fricking def ever... """
+    # draw takes 42 blank buttons and fills them in for the month being shown
+    def draw(self):
+        self.month_lbl.configure(text=f"{calendar.month_name[self.month]} {self.year}") # change the month title and year based on the selected month from the month list
+
+        today = date.today()
+        weeks = calendar.Calendar().monthdayscalendar(self.year, self.month)            # returns the month as a list of weeks and each week is 7 numbers. This returns 0 if the day belongs to another month
+        day_nums = []                                                                   # we put weeks into one single list with a loop
+        for week in weeks:                                                              # outer loop picks a week
+            for day in week:                                                            # and the inside loop goes through all 7 days in that week 
+                day_nums.append(day)
+        self.buttons = {}                                                               # the button dictionary that holds the dates for the calendar buttons is being rebuilt everytime def draw gets called, to update the dates that are shown constantly on screen
+
+
+        for i, btn in enumerate(self.cells):                                            # loop that goes for all 42 calendar buttons
+            if i < len(day_nums):                                                       # this button has a spot in the month
+                day_num = day_nums[i]
+            else:                                                                       # the month has ran out of numbers (aka calendar buttons), so instead put 0. This is to prevent "index out of range" for months like February that have only 4 weeks and not 6
+                day_num = 0
+            if day_num == 0:                                                            # remove the buttons that are 0, and continue with your loop. This is the logic behind the blank spots on the calendar
+                btn.grid_remove()
+                continue
+
+
+            day = date(self.year, self.month, day_num)                                  # we turn our day_num, from the loop, into a date like "date(2026, 11, 14)" which can be stored inside our self.buttons dictionary
+            
+            if day in self.bookings:                                                    # is this date booked or no?
+                dot = "•"                                                               # yes its booked, draw the dot on the calendar
+            else:
+                dot = " "                                                               # not booked, so leave it empty
+
+            # FILL THE CALENDAR BUTTON WITH INFO, FINALLY!!
+            btn.configure(text=f"{day_num}\n{dot}",                                     # date number and the dot below it
+                          fg_color=SELECTED if day == self.selected else BG,            # make the calendar button green if its selected, or else leave it with the original background color
+                          border_width=2 if day == today else 0,
+                          command=lambda d=day: self.select(d))                         # clicking a button hands out to "def select" the date, specifically the day. For example clicking on the button 14 gives the following: (date(2026, 11, 14))
+            # ΓΙΑΤΙ lambda d=day ΚΑΙ ΟΧΙ ΑΠΛΑ self.select(day)?
+            # ╰┈➤ το προβλημα εδω ειναι οτι σκετο self.select(day) σημαινει "ΤΡΕΞΤΟ ΤΩΡΑ!! ΤΩΡΑ ΚΑΙ ΔΩΣΕ ΜΟΥ ΤΟ ΑΠΟΤΕΛΕΣΜΑ, ΑΛΛΙΩΣ ΘΑ ΣΚΑΣΩ!!"
+            #     αρα θα καλουσε την select κατευθειαν, η οποια επειδη ειναι φτιαγμενη ετσι, θα επεστρεφε None.
+            #     None σημαινει "αμα πατησεις το κουμπι, δεν θα κανει τιποτα.". Και καπως ετσι δεν λειτουργουσαν τα κουμπια μου.
+
+            # ΓΙΑ ΑΥΤΟ ΧΡΗΣΙΜΟΠΟΙΟΥΜΕ lambda d=day
+            # ╰┈➤ που εδω με το lambda λεμε:
+            #     "κρατα μια function για καθε τιμη του day και δωστα στην select για να τα χρησιμοποιησει οταν θα γινει κλικ καποιο κουμπι."
+            
+            
+            btn.grid()                                                                  # shows the button again since it may have been hidden before
+            self.buttons[day] = btn                                                     # save "this date" -> "this button" so that def select can find it later.
+
+
+
+# --------------- THE ENTIRE SCHEDULE WINDOW --------------
+
+""" paidia sorry kourastika gia shmera kai den katafera na to kanw comment kai auto, tha to kanw
+    kapoia allh stigmh aurio isws, forgive me :( 
+"""
+class SchedulePage(ctk.CTkFrame):
+    def __init__(self, parent, app):
+        super().__init__(parent, fg_color=BG)
+        self.app = app
+
+        ctk.CTkButton(self,
+                      text="← Back",
+                      width=80,
+                      text_color=BTN_TEXT,
+                      command=lambda: app.show_page(MainPage)).pack(anchor="w", padx=15, pady=15)
+
+        ctk.CTkLabel(self,
+                     text="Our schedule",
+                     font=("Arial", 25, "bold"),
+                     text_color=TEXT).pack(pady=(0, 10))
+
+        CalendarView(self,
+                     app.bookings,
+                     on_select=self.show_day).pack(padx=20)
+
+        info_frame = ctk.CTkFrame(self,
+                                  fg_color=CARD,
+                                  corner_radius=12)
+        info_frame.pack(fill="x", padx=50, pady=15)
+
+        self.date_lbl = ctk.CTkLabel(info_frame,
+                                     text="Pick a day to see its classes.",
+                                     font=("Arial", 16, "bold"),
+                                     text_color=TEXT)
+        self.date_lbl.pack(padx=15, pady=(10, 0))
+
+        self.classes_lbl = ctk.CTkLabel(info_frame,
+                                        text="",
+                                        font=("Arial", 14),
+                                        text_color=TEXT,
+                                        justify="left")
+        self.classes_lbl.pack(padx=15, pady=(0, 10))
+
+
+        ctk.CTkLabel(self,
+                     text="Want to book a class? Sign in!",
+                     font=("Arial", 15),
+                     text_color=TEXT).pack(pady=(10, 5))
+        
+        ctk.CTkButton(self,
+                      text="Sign In",
+                      font=("Arial", 20),
+                      text_color=BTN_TEXT,
+                      width=200,
+                      height=45,
+                      command=app.open_sign_in).pack()
+
+
+    def show_day(self, day):
+        self.date_lbl.configure(text=day.strftime("%A, %d %B %Y"))
+        classes = self.app.bookings.get(day, [])
+        if classes:
+            self.classes_lbl.configure(text="\n".join(classes))
+        else:
+            self.classes_lbl.configure(text="No classes booked, the court is free 10am - 10pm.")
+
 
 
 
 if __name__ == "__main__":
-    app.mainloop()
+    ctk.set_appearance_mode("light")                        # "dark", "light" or "system"
+    ctk.set_default_color_theme("green")
+    TennisApp().mainloop()
