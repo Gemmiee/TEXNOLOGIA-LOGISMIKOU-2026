@@ -61,7 +61,7 @@ class TennisApp(ctk.CTk):
         
     def fill_db(self):
         database_file = "tennis.db"
-        with sqlite3.connect("tennis.db") as conn: #self.conn = sqlite3.connect(database_file)
+        with sqlite3.connect("tennis.db") as conn:
             with open("customers.csv", newline="", encoding="utf-8") as f:
                     reader = csv.reader(f)
                     next(reader, None)  # skip the header row
@@ -75,6 +75,8 @@ class TennisApp(ctk.CTk):
                         "INSERT INTO items (name, password) VALUES (?,?)",
                          reader,
                     )
+                    if conn.execute("SELECT 1 FROM items LIMIT 1").fetchone():
+                        return
         conn.commit()
         conn.close()                   # always show the first screen upon start
 
