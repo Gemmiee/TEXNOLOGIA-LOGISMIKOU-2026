@@ -354,27 +354,49 @@ class SignUpPage(ctk.CTkFrame):
             font=("Arial", 25, "bold"),
             text_color=TEXT).place(relx=0.5,rely=0.2,anchor="center")
 
+        #name form
+        ctk.CTkLabel(content_frame,
+            text="Name:",
+            font=("Arial",15),
+            text_color=TEXT).grid(row=0,column=0)
         
+        ctk.CTkEntry(content_frame,
+            placeholder_text="Kyriakos",
+            font=("Arial",15),
+            text_color=TEXT).grid(row=0,column=1,padx=5)
+
+        #lastname form
+        ctk.CTkLabel(content_frame,
+            text="Last name:",
+            font=("Arial",15),
+            text_color=TEXT).grid(row=1,column=0)
+                
+        ctk.CTkEntry(content_frame,
+            placeholder_text="Kyriakos",
+            font=("Arial",15),
+            text_color=TEXT).grid(row=1,column=1,padx=5)
+
+        #username form
         ctk.CTkLabel(content_frame,
             text="Enter your username:",
             font=("Arial",15),
-            text_color=TEXT).grid(row=0,column=0)
+            text_color=TEXT).grid(row=2,column=0)
 
-        grid = ctk.CTkEntry(content_frame,
-                    placeholder_text="Mitsotakos",
-                    font=("Arial",15),
-                    text_color=TEXT)
-        grid.grid(row=0,column=1,padx=5)
+        ctk.CTkEntry(content_frame,
+            placeholder_text="Mitsotakos",
+            font=("Arial",15),
+            text_color=TEXT).grid(row=2,column=1,padx=5)
 
+        #password form
         ctk.CTkLabel(content_frame,
-                    text="Enter your password:",
-                    font=("Arial",15),
-                    text_color=TEXT).grid(row=1,column=0)
+            text="Enter your password:",
+            font=("Arial",15),
+            text_color=TEXT).grid(row=3,column=0)
         
         ctk.CTkEntry(content_frame,
-                    placeholder_text="Mitsotakis forever",
-                    font=("Arial",15),
-                    text_color=TEXT).grid(row=1,column=1,padx=5)
+            placeholder_text="Mitsotakis forever",
+            font=("Arial",15),
+            text_color=TEXT).grid(row=3,column=1,padx=5)
 
         
             
