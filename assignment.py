@@ -4,8 +4,9 @@
 
 import calendar
 from datetime import date, timedelta
-import csv,sqlite3
 import customtkinter as ctk
+
+import database
 
 
 BG = "#ecf894"
@@ -53,32 +54,7 @@ class TennisApp(ctk.CTk):
             page.grid(row=0, column=0, sticky="nsew")               # and puts each interface on top of each other on the same place (0,0), like stacked papers
             self.pages[Page] = page                                 # finally, saves the interface in our dictionary so that we can use em later on
 
-        self.show_page(MainPage)     
-        
-    def close_app(self):
-        self.conn.close()
-        self.destroy()            
-        
-    def fill_db(self):
-        database_file = "tennis.db"
-        with sqlite3.connect("tennis.db") as conn:
-            with open("customers.csv", newline="", encoding="utf-8") as f:
-                    reader = csv.reader(f)
-                    next(reader, None)  # skip the header row
-                    conn.execute("""
-                        CREATE TABLE IF NOT EXISTS items (
-                        name TEXT,
-                        password TEXT
-                        )
-                    """)
-                    conn.executemany(
-                        "INSERT INTO items (name, password) VALUES (?,?)",
-                         reader,
-                    )
-                    if conn.execute("SELECT 1 FROM items LIMIT 1").fetchone():
-                        return
-        conn.commit()
-        conn.close()                   # always show the first screen upon start
+        self.show_page(MainPage)                                    # always show the first screen upon start
 
 
     # raises the selected page to the top so that they appear on the parent window
@@ -406,9 +382,7 @@ class SignUpPage(ctk.CTkFrame):
 if __name__ == "__main__":
     ctk.set_appearance_mode("light")                        # "dark", "light" or "system"
     ctk.set_default_color_theme("green")
-    #TennisApp().mainloop()
-    app = TennisApp()
-    app.fill_db()
-    app.mainloop()
+    database.setup()                                        # create the tables + load test customers
+    TennisApp().mainloop()
 
 

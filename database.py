@@ -1,0 +1,133 @@
+# ΟΛΟΙ ΟΙ ΔΡΟΜΟΙ ΟΔΗΓΟΥΝ ΣΤΑ DATABASES ΠΑΙΔΙΑ
+
+import sqlite3
+from datetime import date                                   # to convert "2026-12-05" into an actual date
+from pathlib import Path                                    # to make the file path for tennis.db
+
+
+FOLDER = Path(__file__).parent                              # "__file__" means the full path of this file. Path(...) turns it into a path object and .parent means "the folder this file is in"
+DB_FILE = FOLDER / "tennis.db"
+
+# TEST CUSTOMERS TEMPORARY
+TEST_CUSTOMERS = [
+    ("John", "Doe", "johnd", "password123"),
+    ("Jane", "Smith", "janes", "mypassword"),
+    ("Alice", "Johnson", "alicej", "alice123"),
+]
+
+
+def connect():
+    conn = sqlite3.connect(DB_FILE)                         # opens database file, if it doesnt exist it creates it
+    conn.execute("PRAGMA foreign_keys = ON")                # switches on foreign key checking (its off by default on sqlite). It lasts for one connection, therefore thats why we add it inside def connect so it runs every time
+    return conn
+
+
+
+def setup():
+    # Run once when the application starts. Make the tables, then load the test customers if there are none yet.
+
+    # IF NOT EXISTS means "if the table already exists, do nothing"
+    conn = connect()
+
+
+    # CUSTOMERS TABLE: id, first_name, last_name, username, password
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS customers (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            first_name TEXT NOT NULL,
+            last_name  TEXT NOT NULL,
+            username   TEXT NOT NULL UNIQUE,
+            password   TEXT NOT NULL
+        )
+    """)
+
+
+    # BOOKINGS TABLE: id, customer_id, class_date, start_time
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS bookings (
+            booking_id  INTEGER PRIMARY KEY AUTOINCREMENT,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            class_date  TEXT NOT NULL,
+            start_time  TEXT NOT NULL,
+            UNIQUE (class_date, start_time)
+        )
+    """)
+
+
+    # check if the customers table is already filled, otherwise every run adds the test customers again (TO PROVLHMA ME TA DUPLICATE USERS POU EIXAME)
+    already_filled = conn.execute("SELECT 1 FROM customers LIMIT 1").fetchone()                                     # SELECT 1: "for each row found, return 1" and then LIMIT 1: "stop after the first row". We want to see if there are stuff inside the database
+    if not already_filled:                                                                                          # if already_filled is None, then we load the test customers in the database
+        for customer in TEST_CUSTOMERS:                                                                             # customer = ("John", "Doe", "johnd", "password123"), one tuple fills the 4 question marks
+            conn.execute(
+                "INSERT INTO customers (first_name, last_name, username, password) VALUES (?, ?, ?, ?)",
+                customer,
+            )
+
+    conn.commit()
+    conn.close()
+
+
+
+def add_customer(first_name, last_name, username, password):
+    """Sign up. Returns True if saved, False if the username is already taken."""
+    conn = connect()
+    try:
+        conn.execute(
+            "INSERT INTO customers (first_name, last_name, username, password) VALUES (?, ?, ?, ?)",
+            (first_name, last_name, username, password),
+        )
+        conn.commit()
+        return True
+    except sqlite3.IntegrityError:                  # UNIQUE(username) said no
+        return False
+    finally:
+        conn.close()
+
+
+def check_login(username, password):
+    """Sign in. Returns the customer's id if username + password match, otherwise None."""
+    conn = connect()
+    row = conn.execute(
+        "SELECT id FROM customers WHERE username = ? AND password = ?",
+        (username, password),
+    ).fetchone()
+    conn.close()
+    if row:
+        return row[0]
+    return None
+
+
+
+def add_booking(customer_id, class_date, start_time):
+    """Book a class, e.g. add_booking(1, date(2026, 12, 5), "17:00").
+    Returns True if booked, False if that time slot is already taken."""
+    conn = connect()
+    try:
+        conn.execute(
+            "INSERT INTO bookings (customer_id, class_date, start_time) VALUES (?, ?, ?)",
+            (customer_id, class_date.isoformat(), start_time),   # date -> "2026-12-05"
+        )
+        conn.commit()
+        return True
+    except sqlite3.IntegrityError:                  # UNIQUE(class_date, start_time) said no
+        return False
+    finally:
+        conn.close()
+
+
+
+def get_bookings():
+    """All bookings in the shape the calendar already uses: {date: ["17:00  Booked", ...]}"""
+    conn = connect()
+    rows = conn.execute(
+        "SELECT class_date, start_time FROM bookings ORDER BY class_date, start_time"
+    ).fetchall()
+    conn.close()
+
+    bookings = {}
+    for class_date, start_time in rows:
+        day = date.fromisoformat(class_date)        # "2026-12-05" -> date(2026, 12, 5)
+        if day not in bookings:
+            bookings[day] = []
+        bookings[day].append(f"{start_time}  Booked")
+    return bookings
