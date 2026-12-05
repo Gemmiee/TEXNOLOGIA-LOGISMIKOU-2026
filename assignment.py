@@ -39,6 +39,7 @@ class TennisApp(ctk.CTk):
         self.geometry("600x850")
         self.configure(fg_color=BG)
 
+        self.current_customer_id = None
         self.bookings = sample_bookings()
 
         container = ctk.CTkFrame(self, fg_color=BG)
@@ -49,7 +50,7 @@ class TennisApp(ctk.CTk):
 
         # the main loop that builds all our pages once
         self.pages = {}                                             # the dictionary that holds our interfaces
-        for Page in (MainPage, SchedulePage, SignUpPage):
+        for Page in (MainPage, SchedulePage, SignUpPage, SignInPage):
             page = Page(container, self)
             page.grid(row=0, column=0, sticky="nsew")               # and puts each interface on top of each other on the same place (0,0), like stacked papers
             self.pages[Page] = page                                 # finally, saves the interface in our dictionary so that we can use em later on
@@ -61,14 +62,8 @@ class TennisApp(ctk.CTk):
     def show_page(self, page_class):
         self.pages[page_class].tkraise()                            # tkraise basically means "raise this widget on the very top"
 
-
-    # TEMPORARY, SIGN UP IS UNDER CONSTRUCTION
-    def sign_up(self):
-        print("TODO: sign up information sent to db")
-
-
-    def open_sign_in(self):
-        print("TODO: sign in from db")
+    def check_signed_in(self):
+        return self.current_customer_id is not None
 
 
 
@@ -98,6 +93,14 @@ class MainPage(ctk.CTkFrame):                                          # MainPag
                       width=240,
                       height=45,
                       command=lambda: app.show_page(SignUpPage)).pack(pady=8)
+
+        ctk.CTkButton(content_frame,
+                      text="Sign In",
+                      font=("Arial", 20),
+                      text_color=BTN_TEXT,
+                      width=240,
+                      height=45,
+                      command=lambda: app.show_page(SignInPage)).pack(pady=8)
         
         ctk.CTkButton(content_frame,
                       text="View our schedule",
@@ -106,6 +109,7 @@ class MainPage(ctk.CTkFrame):                                          # MainPag
                       width=240,
                       height=45,
                       command=lambda: app.show_page(SchedulePage)).pack(pady=8)     # calls out the schedule page
+
 
 
 
@@ -286,17 +290,30 @@ class SchedulePage(ctk.CTkFrame):
 
 
         ctk.CTkLabel(self,
-                     text="Want to book a class? Sign in!",
+                     text="Want to book a class? Sign up!",
                      font=("Arial", 15),
                      text_color=TEXT).pack(pady=(10, 5))
         
         ctk.CTkButton(self,
-                      text="Sign In",
+                      text="Sign up",
                       font=("Arial", 20),
                       text_color=BTN_TEXT,
                       width=200,
                       height=45,
-                      command=app.open_sign_in).pack()
+                      command=lambda: app.show_page(SignUpPage)).pack(padx=15)
+
+        ctk.CTkLabel(self,
+                    text="Already have an account? Sign in!",
+                    font=("Arial", 15),
+                    text_color=TEXT).pack(pady=(10, 5))
+                
+        ctk.CTkButton(self,
+                      text="Sign in",
+                      font=("Arial", 20),
+                      text_color=BTN_TEXT,
+                      width=200,
+                      height=45,
+                      command=lambda: app.show_page(SignInPage)).pack(padx=15)
 
 
     def show_day(self, day):
@@ -411,6 +428,79 @@ class SignUpPage(ctk.CTkFrame):
         else:
             self.signup_message.configure(text="That username is already taken.")
 
+
+class SignInPage(ctk.CTkFrame):     
+    def __init__(self, parent, app):
+        super().__init__(parent, fg_color=BG)
+        self.app = app
+
+        back = ctk.CTkFrame(self, fg_color="transparent")
+        back.place(relx=0.01,rely=0.05,anchor="w") 
+
+
+        content_frame = ctk.CTkFrame(self, fg_color="transparent") #frame to draw the sign in form
+        content_frame.place(relx=0.5,rely=0.4,anchor="center") 
+
+        ctk.CTkButton(back,
+                    text="← Back",
+                    width=80,
+                    text_color=BTN_TEXT,
+                    command=lambda: app.show_page(MainPage)).pack(anchor="w", padx=15, pady=15)
+
+        ctk.CTkLabel(self,
+                    text="Super Duper SignIn",
+                    font=("Arial", 25, "bold"),
+                    text_color=TEXT).place(relx=0.5,rely=0.2,anchor="center")
+
+        ctk.CTkLabel(content_frame,
+                    text="User name:",
+                    font=("Arial",15),
+                    text_color=TEXT).grid(row=2,column=0,sticky="w")
+
+        self.username = ctk.CTkEntry(content_frame,
+                    font=("Arial",15),
+                    text_color=TEXT)
+        self.username.grid(row=2,column=1,padx=20, pady=10,sticky="w")
+
+        
+        ctk.CTkLabel(content_frame,
+                    text="Password:",
+                    font=("Arial",15),
+                    text_color=TEXT).grid(row=3,column=0,sticky="w")
+
+                
+        self.password = ctk.CTkEntry(content_frame,
+                    font=("Arial",15),
+                    text_color=TEXT,show="*")
+        self.password.grid(row=3,column=1,padx=20, pady=10,sticky="w")
+
+        signin = ctk.CTkFrame(self, fg_color="transparent")
+        signin.place(relx=0.5,rely=0.7,anchor="center") 
+        
+        self.signin_message = ctk.CTkLabel(signin, text="", text_color=TEXT)
+        self.signin_message.pack(pady=(0, 8))
+
+        ctk.CTkButton(signin,
+                    text="Sign In",
+                    font=("Arial", 20),
+                    text_color=BTN_TEXT,
+                    width=240,
+                    height=45,
+                    command=self.submit_signin).pack(pady=8)
+        
+        
+    def submit_signin(self):     #checks customer credentials
+
+            username = self.username.get().strip()
+            password = self.password.get()
+
+            customer_id = database.check_login(username, password)
+
+            if customer_id is not None:
+                self.app.current_customer_id = customer_id
+                self.signin_message.configure(text="Sign in successful.")
+            else:
+                self.signin_message.configure(text="Invalid username or password.")
 
 if __name__ == "__main__":
     ctk.set_appearance_mode("light")                        # "dark", "light" or "system"
