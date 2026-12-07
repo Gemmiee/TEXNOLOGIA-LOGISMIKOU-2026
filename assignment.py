@@ -3,7 +3,7 @@
 # --------------------------------------------------------------------
 
 import calendar
-from datetime import date, timedelta
+from datetime import date
 import customtkinter as ctk
 
 import database
@@ -15,17 +15,7 @@ BTN_TEXT = "#fffaf7"
 CARD = "#fffaf7"
 HOVER = "#d8e846"
 SELECTED = "#a5cb52"
-
-
-def sample_bookings():
-    # fake test bookings
-    today = date.today()
-    return {
-        today: ["17:00 - 18:00 Private lesson"],
-        today + timedelta(days=2): ["12:00 - 13:00  Kids class"],
-        today + timedelta(days=5): ["09:00 - 10:00  Doubles practice", "17:00 - 18:00  Advanced group"],
-        today - timedelta(days=3): ["11:00 - 12:00  Private lesson"],
-    }
+TIME_SLOTS = [f"{hour:02d}:00" for hour in range(10, 22)]
 
 
 # --------------- THE PARENT WINDOW --------------
@@ -40,7 +30,7 @@ class TennisApp(ctk.CTk):
         self.configure(fg_color=BG)
 
         self.current_customer_id = None
-        self.bookings = sample_bookings()
+        self.bookings = database.get_bookings()
 
         container = ctk.CTkFrame(self, fg_color=BG)
         container.pack(fill="both", expand=True)
@@ -60,6 +50,8 @@ class TennisApp(ctk.CTk):
 
     # raises the selected page to the top so that they appear on the parent window
     def show_page(self, page_class):
+        if page_class is MainPage:
+            self.pages[MainPage].refresh_account_buttons()
         self.pages[page_class].tkraise()                            # tkraise basically means "raise this widget on the very top"
 
     def check_signed_in(self):
@@ -71,6 +63,7 @@ class TennisApp(ctk.CTk):
 class MainPage(ctk.CTkFrame):                                          # MainPage is a CTk Frame. Frame is the parent and MainPage becomes the child and inherits everything from CTk Frame
     def __init__(self, parent, app):
         super().__init__(parent, fg_color=BG)
+        self.app = app
 
         content_frame = ctk.CTkFrame(self, fg_color="transparent")
         content_frame.place(relx=0.5, rely=0.4, anchor="center")       # .place put an element at an exact positon rather than pad. Relx 0.5 aka means middle on the x axis
@@ -86,22 +79,9 @@ class MainPage(ctk.CTkFrame):                                          # MainPag
                      font=("Arial", 15),
                      text_color=TEXT).pack(pady=(0, 30))
 
-        ctk.CTkButton(content_frame,
-                      text="Sign Up",
-                      font=("Arial", 20),
-                      text_color=BTN_TEXT,
-                      width=240,
-                      height=45,
-                      command=lambda: app.show_page(SignUpPage)).pack(pady=8)
+        self.account_buttons = ctk.CTkFrame(content_frame, fg_color="transparent")
+        self.account_buttons.pack(pady=8)
 
-        ctk.CTkButton(content_frame,
-                      text="Sign In",
-                      font=("Arial", 20),
-                      text_color=BTN_TEXT,
-                      width=240,
-                      height=45,
-                      command=lambda: app.show_page(SignInPage)).pack(pady=8)
-        
         ctk.CTkButton(content_frame,
                       text="View our schedule",
                       font=("Arial", 20),
@@ -109,6 +89,36 @@ class MainPage(ctk.CTkFrame):                                          # MainPag
                       width=240,
                       height=45,
                       command=lambda: app.show_page(SchedulePage)).pack(pady=8)     # calls out the schedule page
+
+    def refresh_account_buttons(self):
+        for button in self.account_buttons.winfo_children():
+            button.destroy()
+
+        if not self.app.check_signed_in():
+            ctk.CTkButton(self.account_buttons,
+                        text="Sign Up",
+                        font=("Arial", 20),
+                        text_color=BTN_TEXT,
+                        width=240,
+                        height=45,
+                        command=lambda: self.app.show_page(SignUpPage)).pack(pady=8)
+
+            ctk.CTkButton(self.account_buttons,
+                        text="Sign In",
+                        font=("Arial", 20),
+                        text_color=BTN_TEXT,
+                        width=240,
+                        height=45,
+                        command=lambda: self.app.show_page(SignInPage)).pack(pady=8)
+
+        else:
+            ctk.CTkButton(self.account_buttons,
+                      text="My bookings",
+                      font=("Arial", 20),
+                      text_color=BTN_TEXT,
+                      width=240,
+                      height=45,
+                      command=lambda: self.app.show_page(SchedulePage)).pack(pady=8)
 
 
 
@@ -266,9 +276,10 @@ class SchedulePage(ctk.CTkFrame):
                      font=("Arial", 25, "bold"),
                      text_color=TEXT).pack(pady=(0, 10))
 
-        CalendarView(self,
-                     app.bookings,
-                     on_select=self.show_day).pack(padx=20)
+        self.calendar = CalendarView(self,
+                                     app.bookings,
+                                     on_select=self.show_day)
+        self.calendar.pack(padx=20)
 
         info_frame = ctk.CTkFrame(self,
                                   fg_color=CARD,
@@ -288,9 +299,28 @@ class SchedulePage(ctk.CTkFrame):
                                         justify="left")
         self.classes_lbl.pack(padx=15, pady=(0, 10))
 
+        self.slots_frame = ctk.CTkFrame(info_frame, fg_color="transparent")
+        self.slots_frame.pack(padx=5, pady=(0, 8))
+        self.slot_buttons = {}
+        self.booked_times = set()
+        self.selected_day = None
+        self.selected_time = None
+
+        self.book_button = ctk.CTkButton(
+            info_frame,
+            text="Book selected time",
+            width=200,
+            text_color=BTN_TEXT,
+            state="disabled",
+            command=self.book_selected_time,
+        )
+        self.book_button.pack(pady=(0, 5))
+
+        self.booking_message = ctk.CTkLabel(info_frame, text="", text_color=TEXT)
+        self.booking_message.pack(padx=10, pady=(0, 8))
 
         ctk.CTkLabel(self,
-                     text="Want to book a class? Sign up!",
+                     text="Sign in to book a time.",
                      font=("Arial", 15),
                      text_color=TEXT).pack(pady=(10, 5))
         
@@ -317,12 +347,80 @@ class SchedulePage(ctk.CTkFrame):
 
 
     def show_day(self, day):
+        self.selected_day = day
+        self.selected_time = None
+        self.book_button.configure(state="disabled")
+        self.booking_message.configure(text="")
         self.date_lbl.configure(text=day.strftime("%A, %d %B %Y"))
-        classes = self.app.bookings.get(day, [])
-        if classes:
-            self.classes_lbl.configure(text="\n".join(classes))
+        self.booked_times = {
+            booking.split()[0] for booking in self.app.bookings.get(day, [])
+        }
+        if self.booked_times:
+            self.classes_lbl.configure(
+                text="Booked: " + ", ".join(sorted(self.booked_times))
+            )
         else:
-            self.classes_lbl.configure(text="No classes booked, the court is free 10am - 10pm.")
+            self.classes_lbl.configure(text="Choose an available time (10:00-21:00).")
+
+        for widget in self.slots_frame.winfo_children():
+            widget.destroy()
+        self.slot_buttons = {}
+        for index, slot in enumerate(TIME_SLOTS):
+            is_booked = slot in self.booked_times
+            button = ctk.CTkButton(
+                self.slots_frame,
+                text=f"{slot}\nTaken" if is_booked else slot,
+                width=72,
+                height=38,
+                font=("Arial", 12),
+                text_color=TEXT,
+                fg_color="#cccccc" if is_booked else BG,
+                hover_color=HOVER,
+                state="disabled" if is_booked else "normal",
+                command=lambda selected_slot=slot: self.select_time(selected_slot),
+            )
+            button.grid(row=index // 6, column=index % 6, padx=2, pady=2)
+            self.slot_buttons[slot] = button
+
+    def select_time(self, slot):
+        self.selected_time = slot
+        self.book_button.configure(state="normal")
+        self.booking_message.configure(text="")
+        for time, button in self.slot_buttons.items():
+            is_booked = time in self.booked_times
+            button.configure(
+                fg_color="#cccccc" if is_booked else (
+                    SELECTED if time == slot else BG
+                ),
+                text=(
+                    f"{time}\nTaken" if is_booked else
+                    f"{time}\nSelected" if time == slot else
+                    time
+                ),
+            )
+
+    def book_selected_time(self):
+        if not self.app.check_signed_in():
+            self.booking_message.configure(text="Please sign in before booking.")
+            return
+        if self.selected_day is None or self.selected_time is None:
+            return
+
+        day = self.selected_day
+        booked = database.add_booking(
+            self.app.current_customer_id,
+            day,
+            self.selected_time,
+        )
+        self.app.bookings.clear()
+        self.app.bookings.update(database.get_bookings())
+        self.calendar.draw()
+        self.show_day(day)
+
+        if booked:
+            self.booking_message.configure(text="Booked!")
+        else:
+            self.booking_message.configure(text="That time is taken. Pick another.")
 
 
 
