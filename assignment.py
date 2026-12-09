@@ -21,7 +21,7 @@ class TennisApp(ctk.CTk):
     def __init__(self):
         super().__init__(className="TennisReservations")
         self.title("Tennis Reservations")
-        self.geometry("600x850")
+        self.geometry("600x1000")
         self.configure(fg_color=BG)
 
         self.current_customer_id = None
@@ -49,9 +49,10 @@ class TennisApp(ctk.CTk):
 
     # raises the selected page to the top so that they appear on the parent window
     def show_page(self, name):
-        if name == "main":
-            self.pages["main"].refresh_account_buttons()
-        self.pages[name].tkraise()                                  # tkraise basically means "raise this widget on the very top"
+        if name == "main" or name == "schedule":                   # these two pages change depending on if we're signed in
+            self.pages[name].refresh_account_buttons()
+        self.pages[name].tkraise()                                 # tkraise basically means "raise this widget on the very top"
+
 
     def check_signed_in(self):
         return self.current_customer_id is not None

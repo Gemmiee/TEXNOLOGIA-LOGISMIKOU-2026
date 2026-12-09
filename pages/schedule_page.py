@@ -37,11 +37,13 @@ class SchedulePage(ctk.CTkFrame):
                                   corner_radius=12)
         info_frame.pack(fill="x", padx=50, pady=15)
 
+
         self.date_lbl = ctk.CTkLabel(info_frame,
                                      text="Pick a day to see its classes.",
                                      font=("Arial", 16, "bold"),
                                      text_color=TEXT)
         self.date_lbl.pack(padx=15, pady=(10, 0))
+
 
         self.classes_lbl = ctk.CTkLabel(info_frame,
                                         text="",
@@ -50,8 +52,9 @@ class SchedulePage(ctk.CTkFrame):
                                         justify="left")
         self.classes_lbl.pack(padx=15, pady=(0, 10))
 
+
+        # not packed yet: an empty CTkFrame is 200x200, so it only shows up once a day is picked (in show_day)
         self.slots_frame = ctk.CTkFrame(info_frame, fg_color="transparent")
-        self.slots_frame.pack(padx=5, pady=(0, 8))
         self.slot_buttons = {}
         self.booked_times = set()
         self.selected_day = None
@@ -70,12 +73,16 @@ class SchedulePage(ctk.CTkFrame):
         self.booking_message = ctk.CTkLabel(info_frame, text="", text_color=TEXT)
         self.booking_message.pack(padx=10, pady=(0, 8))
 
-        ctk.CTkLabel(self,
+        # everything about signing in goes in this frame, so we can hide it all at once when the user is signed in
+        self.account_frame = ctk.CTkFrame(self, fg_color="transparent")
+        self.account_frame.pack()
+
+        ctk.CTkLabel(self.account_frame,
                      text="Sign in to book a time.",
                      font=("Arial", 15),
                      text_color=TEXT).pack(pady=(10, 5))
-        
-        ctk.CTkButton(self,
+
+        ctk.CTkButton(self.account_frame,
                       text="Sign up",
                       font=("Arial", 20),
                       text_color=BTN_TEXT,
@@ -83,18 +90,28 @@ class SchedulePage(ctk.CTkFrame):
                       height=45,
                       command=lambda: app.show_page("signup")).pack(padx=15)
 
-        ctk.CTkLabel(self,
+
+        ctk.CTkLabel(self.account_frame,
                     text="Already have an account? Sign in!",
                     font=("Arial", 15),
                     text_color=TEXT).pack(pady=(10, 5))
-                
-        ctk.CTkButton(self,
+
+
+        ctk.CTkButton(self.account_frame,
                       text="Sign in",
                       font=("Arial", 20),
                       text_color=BTN_TEXT,
                       width=200,
                       height=45,
                       command=lambda: app.show_page("signin")).pack(padx=15)
+
+
+    # called every time the schedule page opens
+    def refresh_account_buttons(self):
+        if self.app.check_signed_in():                      # if check_signed_in has a value (btw this def comes from assignment.py) then that means a user has signed in! -> Hide the buttons
+            self.account_frame.pack_forget()                # hide the frame
+        else:
+            self.account_frame.pack()                       # show it again!
 
 
 
@@ -133,6 +150,9 @@ class SchedulePage(ctk.CTkFrame):
             )
             button.grid(row=index // 6, column=index % 6, padx=2, pady=2)
             self.slot_buttons[slot] = button
+
+        self.slots_frame.pack(padx=5, pady=(0, 8), before=self.book_button)     # show the time buttons, above the book button
+
 
 
     def select_time(self, slot):
