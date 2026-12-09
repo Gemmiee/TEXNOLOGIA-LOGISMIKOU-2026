@@ -84,6 +84,21 @@ def add_customer(first_name, last_name, username, password):
         conn.close()
 
 
+
+def username_exists(username):
+    """True if someone already signed up with this username."""
+    conn = connect()
+    row = conn.execute(
+        "SELECT 1 FROM customers WHERE username = ?",
+        (username,),                                # the comma makes it a tuple with one item
+    ).fetchone()
+    conn.close()
+    if row:
+        return True
+    return False
+
+
+
 def check_login(username, password):
     """Sign in. Returns the customer's id if username + password match, otherwise None."""
     conn = connect()

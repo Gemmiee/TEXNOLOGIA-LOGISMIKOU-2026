@@ -1,0 +1,177 @@
+import customtkinter as ctk
+
+import database
+from theme import BG, TEXT, BTN_TEXT, CARD, HOVER, SELECTED, TIME_SLOTS
+from calendar_view import CalendarView
+
+
+# --------------- THE ENTIRE SCHEDULE WINDOW --------------
+
+""" paidia sorry kourastika gia shmera kai den katafera na to kanw comment kai auto, tha to kanw
+    kapoia allh stigmh aurio isws, forgive me :(  
+"""
+
+class SchedulePage(ctk.CTkFrame):
+    def __init__(self, parent, app):
+        super().__init__(parent, fg_color=BG)
+        self.app = app
+
+        ctk.CTkButton(self,
+                      text="← Back",
+                      width=80,
+                      text_color=BTN_TEXT,
+                      command=lambda: app.show_page("main")).pack(anchor="w", padx=15, pady=15)
+
+        ctk.CTkLabel(self,
+                     text="Our schedule",
+                     font=("Arial", 25, "bold"),
+                     text_color=TEXT).pack(pady=(0, 10))
+
+        self.calendar = CalendarView(self,
+                                     app.bookings,
+                                     on_select=self.show_day)
+        self.calendar.pack(padx=20)
+
+        info_frame = ctk.CTkFrame(self,
+                                  fg_color=CARD,
+                                  corner_radius=12)
+        info_frame.pack(fill="x", padx=50, pady=15)
+
+        self.date_lbl = ctk.CTkLabel(info_frame,
+                                     text="Pick a day to see its classes.",
+                                     font=("Arial", 16, "bold"),
+                                     text_color=TEXT)
+        self.date_lbl.pack(padx=15, pady=(10, 0))
+
+        self.classes_lbl = ctk.CTkLabel(info_frame,
+                                        text="",
+                                        font=("Arial", 14),
+                                        text_color=TEXT,
+                                        justify="left")
+        self.classes_lbl.pack(padx=15, pady=(0, 10))
+
+        self.slots_frame = ctk.CTkFrame(info_frame, fg_color="transparent")
+        self.slots_frame.pack(padx=5, pady=(0, 8))
+        self.slot_buttons = {}
+        self.booked_times = set()
+        self.selected_day = None
+        self.selected_time = None
+
+        self.book_button = ctk.CTkButton(
+            info_frame,
+            text="Book selected time",
+            width=200,
+            text_color=BTN_TEXT,
+            state="disabled",
+            command=self.book_selected_time,
+        )
+        self.book_button.pack(pady=(0, 5))
+
+        self.booking_message = ctk.CTkLabel(info_frame, text="", text_color=TEXT)
+        self.booking_message.pack(padx=10, pady=(0, 8))
+
+        ctk.CTkLabel(self,
+                     text="Sign in to book a time.",
+                     font=("Arial", 15),
+                     text_color=TEXT).pack(pady=(10, 5))
+        
+        ctk.CTkButton(self,
+                      text="Sign up",
+                      font=("Arial", 20),
+                      text_color=BTN_TEXT,
+                      width=200,
+                      height=45,
+                      command=lambda: app.show_page("signup")).pack(padx=15)
+
+        ctk.CTkLabel(self,
+                    text="Already have an account? Sign in!",
+                    font=("Arial", 15),
+                    text_color=TEXT).pack(pady=(10, 5))
+                
+        ctk.CTkButton(self,
+                      text="Sign in",
+                      font=("Arial", 20),
+                      text_color=BTN_TEXT,
+                      width=200,
+                      height=45,
+                      command=lambda: app.show_page("signin")).pack(padx=15)
+
+
+
+    def show_day(self, day):
+        self.selected_day = day
+        self.selected_time = None
+        self.book_button.configure(state="disabled")
+        self.booking_message.configure(text="")
+        self.date_lbl.configure(text=day.strftime("%A, %d %B %Y"))
+        self.booked_times = {
+            booking.split()[0] for booking in self.app.bookings.get(day, [])
+        }
+        if self.booked_times:
+            self.classes_lbl.configure(
+                text="Booked: " + ", ".join(sorted(self.booked_times))
+            )
+        else:
+            self.classes_lbl.configure(text="Choose an available time (10:00-21:00).")
+
+        for widget in self.slots_frame.winfo_children():
+            widget.destroy()
+        self.slot_buttons = {}
+        for index, slot in enumerate(TIME_SLOTS):
+            is_booked = slot in self.booked_times
+            button = ctk.CTkButton(
+                self.slots_frame,
+                text=f"{slot}\nTaken" if is_booked else slot,
+                width=72,
+                height=38,
+                font=("Arial", 12),
+                text_color=TEXT,
+                fg_color="#cccccc" if is_booked else BG,
+                hover_color=HOVER,
+                state="disabled" if is_booked else "normal",
+                command=lambda selected_slot=slot: self.select_time(selected_slot),
+            )
+            button.grid(row=index // 6, column=index % 6, padx=2, pady=2)
+            self.slot_buttons[slot] = button
+
+
+    def select_time(self, slot):
+        self.selected_time = slot
+        self.book_button.configure(state="normal")
+        self.booking_message.configure(text="")
+        for time, button in self.slot_buttons.items():
+            is_booked = time in self.booked_times
+            button.configure(
+                fg_color="#cccccc" if is_booked else (
+                    SELECTED if time == slot else BG
+                ),
+                text=(
+                    f"{time}\nTaken" if is_booked else
+                    f"{time}\nSelected" if time == slot else
+                    time
+                ),
+            )
+
+
+    def book_selected_time(self):
+        if not self.app.check_signed_in():
+            self.booking_message.configure(text="Please sign in before booking.")
+            return
+        if self.selected_day is None or self.selected_time is None:
+            return
+
+        day = self.selected_day
+        booked = database.add_booking(
+            self.app.current_customer_id,
+            day,
+            self.selected_time,
+        )
+        self.app.bookings.clear()
+        self.app.bookings.update(database.get_bookings())
+        self.calendar.draw()
+        self.show_day(day)
+
+        if booked:
+            self.booking_message.configure(text="Booked!")
+        else:
+            self.booking_message.configure(text="That time is taken. Pick another.")
