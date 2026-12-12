@@ -74,13 +74,16 @@ class SchedulePage(ctk.CTkFrame):
         self.booking_message.pack(padx=10, pady=(0, 8))
 
         # everything about signing in goes in this frame, so we can hide it all at once when the user is signed in
+        self.account_text_frame = ctk.CTkFrame(self, fg_color="transparent")
+        self.account_text_frame.pack()
+
         self.account_frame = ctk.CTkFrame(self, fg_color="transparent")
         self.account_frame.pack()
 
-        ctk.CTkLabel(self.account_frame,
+        ctk.CTkLabel(self.account_text_frame,
                      text="Sign in to book a time.",
                      font=("Arial", 15),
-                     text_color=TEXT).pack(pady=(10, 5))
+                     text_color=TEXT).pack(side="left", pady=(10, 5), padx=(50,30))
 
         ctk.CTkButton(self.account_frame,
                       text="Sign up",
@@ -88,13 +91,15 @@ class SchedulePage(ctk.CTkFrame):
                       text_color=BTN_TEXT,
                       width=200,
                       height=45,
-                      command=lambda: app.show_page("signup")).pack(padx=15)
+                      command=lambda: app.show_page("signup")).pack(side="left",padx=15)
+
+        
 
 
-        ctk.CTkLabel(self.account_frame,
+        ctk.CTkLabel(self.account_text_frame,
                     text="Already have an account? Sign in!",
                     font=("Arial", 15),
-                    text_color=TEXT).pack(pady=(10, 5))
+                    text_color=TEXT).pack(side="right", pady=(10, 5), padx=(15,0))
 
 
         ctk.CTkButton(self.account_frame,
@@ -103,7 +108,7 @@ class SchedulePage(ctk.CTkFrame):
                       text_color=BTN_TEXT,
                       width=200,
                       height=45,
-                      command=lambda: app.show_page("signin")).pack(padx=15)
+                      command=lambda: app.show_page("signin")).pack(side="right", padx=15)
 
 
     # called every time the schedule page opens
