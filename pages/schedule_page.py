@@ -60,15 +60,31 @@ class SchedulePage(ctk.CTkFrame):
         self.selected_day = None
         self.selected_time = None
 
+        self.button_frame = ctk.CTkFrame(info_frame, fg_color="transparent")
+        self.button_frame.pack(pady=(0, 5))
+
         self.book_button = ctk.CTkButton(
-            info_frame,
+            self.button_frame,
             text="Book selected time",
             width=200,
             text_color=BTN_TEXT,
             state="disabled",
             command=self.book_selected_time,
         )
-        self.book_button.pack(pady=(0, 5))
+
+        self.book_button.pack(side="left", padx=5)
+
+
+        self.unbook_button = ctk.CTkButton(
+            self.button_frame,
+            text="Cancel booking",
+            width=200,
+            text_color=BTN_TEXT,
+            state="disabled",
+            command=self.cancel_booking,
+        )
+
+        self.unbook_button.pack(side="left", padx=5)
 
         self.booking_message = ctk.CTkLabel(info_frame, text="", text_color=TEXT)
         self.booking_message.pack(padx=10, pady=(0, 8))
@@ -115,20 +131,31 @@ class SchedulePage(ctk.CTkFrame):
     def refresh_account_buttons(self):
         if self.app.check_signed_in():                      # if check_signed_in has a value (btw this def comes from assignment.py) then that means a user has signed in! -> Hide the buttons
             self.account_frame.pack_forget()                # hide the frame
+            self.account_text_frame.pack_forget()
         else:
             self.account_frame.pack()                       # show it again!
-
+            self.account_text_frame.pack()
 
 
     def show_day(self, day):
         self.selected_day = day
         self.selected_time = None
         self.book_button.configure(state="disabled")
+        self.unbook_button.configure(state="disabled")
         self.booking_message.configure(text="")
         self.date_lbl.configure(text=day.strftime("%A, %d %B %Y"))
+
         self.booked_times = {
             booking.split()[0] for booking in self.app.bookings.get(day, [])
         }
+
+        # Find which booked times belong to the signed-in customer.
+        self.my_booked_times = set()
+        if self.app.check_signed_in():
+            self.my_booked_times = database.get_customer_bookings(
+                self.app.current_customer_id, day
+        )
+
         if self.booked_times:
             self.classes_lbl.configure(
                 text="Booked: " + ", ".join(sorted(self.booked_times))
@@ -138,31 +165,40 @@ class SchedulePage(ctk.CTkFrame):
 
         for widget in self.slots_frame.winfo_children():
             widget.destroy()
+
         self.slot_buttons = {}
         for index, slot in enumerate(TIME_SLOTS):
             is_booked = slot in self.booked_times
+            is_mine = slot in self.my_booked_times
+
             button = ctk.CTkButton(
                 self.slots_frame,
-                text=f"{slot}\nTaken" if is_booked else slot,
+                text=f"{slot}\nYour booking" if is_mine else (
+                    f"{slot}\nTaken" if is_booked else slot
+                ),
                 width=72,
                 height=38,
                 font=("Arial", 12),
                 text_color=TEXT,
                 fg_color="#cccccc" if is_booked else BG,
                 hover_color=HOVER,
-                state="disabled" if is_booked else "normal",
+                state="normal" if not is_booked or is_mine else "disabled",
                 command=lambda selected_slot=slot: self.select_time(selected_slot),
             )
             button.grid(row=index // 6, column=index % 6, padx=2, pady=2)
             self.slot_buttons[slot] = button
 
-        self.slots_frame.pack(padx=5, pady=(0, 8), before=self.book_button)     # show the time buttons, above the book button
-
+        self.slots_frame.pack(padx=5, pady=(0, 8), before=self.button_frame)
 
 
     def select_time(self, slot):
         self.selected_time = slot
-        self.book_button.configure(state="normal")
+        self.book_button.configure(
+            state="disabled" if slot in self.booked_times else "normal"
+        )
+        self.unbook_button.configure(
+            state="normal" if slot in self.my_booked_times else "disabled"
+        )
         self.booking_message.configure(text="")
         for time, button in self.slot_buttons.items():
             is_booked = time in self.booked_times
@@ -200,3 +236,26 @@ class SchedulePage(ctk.CTkFrame):
             self.booking_message.configure(text="Booked!")
         else:
             self.booking_message.configure(text="That time is taken. Pick another.")
+
+    def cancel_booking(self):
+            if not self.app.check_signed_in():
+                self.booking_message.configure(text="Please sign in before canceling.")
+                return
+            if self.selected_day is None or self.selected_time is None:
+                return
+
+            day = self.selected_day
+            cancelled = database.cancel_booking(
+                self.app.current_customer_id,
+                day,
+                self.selected_time,
+            )
+            self.app.bookings.clear()
+            self.app.bookings.update(database.get_bookings())
+            self.calendar.draw()
+            self.show_day(day)
+
+            if cancelled:
+                self.booking_message.configure(text="Booking canceled!")
+            else:
+                self.booking_message.configure(text="Booking not found.")

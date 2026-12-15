@@ -130,6 +130,22 @@ def add_booking(customer_id, class_date, start_time):
         conn.close()
 
 
+def cancel_booking(customer_id, class_date, start_time):
+    """Cancel this customer's booking. Return True if one was removed."""
+    conn = connect()
+    try:
+        cursor = conn.execute(
+            """
+            DELETE FROM bookings
+            WHERE customer_id = ? AND class_date = ? AND start_time = ?
+            """,
+            (customer_id, class_date.isoformat(), start_time),
+        )
+        conn.commit()
+        return cursor.rowcount == 1
+    finally:
+        conn.close()
+
 
 def get_bookings():
     """All bookings in the shape the calendar already uses: {date: ["17:00  Booked", ...]}"""
@@ -146,3 +162,17 @@ def get_bookings():
             bookings[day] = []
         bookings[day].append(f"{start_time}  Booked")
     return bookings
+
+def get_customer_bookings(customer_id, class_date):
+    conn = connect()
+    try:
+        rows = conn.execute(
+            """
+            SELECT start_time FROM bookings
+            WHERE customer_id = ? AND class_date = ?
+            """,
+            (customer_id, class_date.isoformat()),
+        ).fetchall()
+        return {row[0] for row in rows}
+    finally:
+        conn.close()
