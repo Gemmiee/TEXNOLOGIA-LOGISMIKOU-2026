@@ -21,7 +21,7 @@ class TennisApp(ctk.CTk):
     def __init__(self):
         super().__init__(className="TennisReservations")
         self.title("Tennis Reservations")
-        self.geometry("600x850")
+        self.geometry("600x900")
         self.resizable(False, False)
         self.configure(fg_color=BG)
 

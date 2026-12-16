@@ -16,6 +16,7 @@ class SchedulePage(ctk.CTkFrame):
         super().__init__(parent, fg_color=BG)
         self.app = app
 
+
         ctk.CTkButton(self,
                       text="← Back",
                       width=80,
@@ -26,6 +27,26 @@ class SchedulePage(ctk.CTkFrame):
                      text="Our schedule",
                      font=("Arial", 25, "bold"),
                      text_color=TEXT).pack(pady=(0, 10))
+
+        
+
+        self.booking_search_frame = ctk.CTkFrame(self,                              # we will pack this down below, when the user signs in the app
+                                                   fg_color= "transparent",)
+
+
+        self.booking_search_entry = ctk.CTkEntry(self.booking_search_frame,
+                                                 placeholder_text="Input customer name to see bookings",
+                                                 width= 250,)
+        self.booking_search_entry.pack(side="left", pady=5)
+
+        self.booking_search_btn = ctk.CTkButton(self.booking_search_frame,
+                                                text="Search",
+                                                width=80,
+                                                text_color=BTN_TEXT,
+                                                command= self.search_single_user_booking)
+        self.booking_search_btn.pack(side="left", pady=5, padx=(10,0))
+
+
 
         self.calendar = CalendarView(self,
                                      app.bookings,
@@ -111,12 +132,32 @@ class SchedulePage(ctk.CTkFrame):
                       command=lambda: app.show_page("signin")).pack(side="right", padx=15)
 
 
+
     # called every time the schedule page opens
     def refresh_account_buttons(self):
-        if self.app.check_signed_in():                      # if check_signed_in has a value (btw this def comes from assignment.py) then that means a user has signed in! -> Hide the buttons
-            self.account_frame.pack_forget()                # hide the frame
+        if self.app.check_signed_in():                                  # if check_signed_in has a value (btw this def comes from assignment.py) then that means a user has signed in! -> Hide the buttons
+            self.account_frame.pack_forget()                            # hide the frame
+            self.booking_search_frame.pack(before=self.calendar)        # show the search bar when the user is signed in onlyyyy
         else:
-            self.account_frame.pack()                       # show it again!
+            self.account_frame.pack()                                   # show it again!
+            self.booking_search_frame.pack_forget()                     # when the user is not signed in, dont show the search entry
+
+
+    # to search the bookings for a single user from the ctk entry
+    def search_single_user_booking (self):
+        username = self.booking_search_entry.get()
+        if not username:                                                # aka the entry box is empty
+            return
+        username_bookings_wowza = database.get_bookings_for_user(username)
+        print (username_bookings_wowza)
+        self.highlight_the_mothafaka_date(username_bookings_wowza)
+
+
+
+    # and this will highlight those dates in the calendar for us
+    def highlight_the_mothafaka_date (self, username_bookings_wowza):
+        self.calendar.draw_the_booking_highlight(username_bookings_wowza)
+
 
 
 

@@ -2,7 +2,7 @@ import calendar
 from datetime import date
 import customtkinter as ctk
 
-from theme import BG, TEXT, BTN_TEXT, CARD, HOVER, SELECTED
+from theme import BG, TEXT, BTN_TEXT, CARD, HOVER, SELECTED, BOOKING_HIGHLIGHT
 
 
 # --------------- CALENDAR WINDOW --------------
@@ -12,6 +12,7 @@ class CalendarView(ctk.CTkFrame):
         super().__init__(parent, fg_color=CARD, corner_radius=12)
         self.bookings = bookings
         self.on_select = on_select
+        self.highlighted = []
         self.selected = None
         today = date.today()
         self.year, self.month = today.year, today.month
@@ -70,6 +71,8 @@ class CalendarView(ctk.CTkFrame):
         self.draw()                                                                 # draws inside all the empty date buttons
 
 
+
+
     def change_month(self, step):
         m = self.month - 1 + step
         self.year += m // 12
@@ -80,10 +83,21 @@ class CalendarView(ctk.CTkFrame):
     def select(self, day):
         old = self.buttons.get(self.selected)                                       # stores and rememebers if a button is clicked. If no button is clicked, its 'NONE'
         if old:
-            old.configure(fg_color=BG)                                              # if there was an old selected button on screen, turn its color back to normal since its not selected anymore
+        
+            if self.selected in self.highlighted:                                   # in case we select a button that happens to be highlighted, this ensures that when we select another date button, the highlighted one STAYS highlighted
+                old.configure(fg_color=BOOKING_HIGHLIGHT)
+            else:
+                old.configure(fg_color=BG)                                          # if there was an old selected button on screen, turn its color back to normal since its not selected anymore
+        
         self.selected = day
         self.buttons[day].configure(fg_color=SELECTED)                              # find the clicked day's button and make it green
         self.on_select(day)                                                         # passes the selected date to SchedulePage
+
+
+
+    def draw_the_booking_highlight (self, days):
+        self.highlighted = days
+        self.draw()
 
 
 
@@ -118,9 +132,19 @@ class CalendarView(ctk.CTkFrame):
             else:
                 dot = " "                                                               # not booked, so leave it empty
 
+
+            if day == self.selected:
+                color = SELECTED
+            elif day in self.highlighted:                                               # this one takes "in" because its a dictionary with many dates
+                color = BOOKING_HIGHLIGHT
+            else:
+                color = BG 
+
+
+
             # FILL THE CALENDAR BUTTON WITH INFO, FINALLY!!
             btn.configure(text=f"{day_num}\n{dot}",                                     # date number and the dot below it
-                          fg_color=SELECTED if day == self.selected else BG,            # make the calendar button green if its selected, or else leave it with the original background color
+                          fg_color= color,                                              # make the calendar button green if its selected, or else leave it with the original background color, OR highlight it orange if the user asked for another user's bookings
                           border_width=2 if day == today else 0,
                           command=lambda d=day: self.select(d))                         # clicking a button hands out to "def select" the date, specifically the day. For example clicking on the button 14 gives the following: (date(2026, 11, 14))
             # ΓΙΑΤΙ lambda d=day ΚΑΙ ΟΧΙ ΑΠΛΑ self.select(day)?

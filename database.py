@@ -146,3 +146,30 @@ def get_bookings():
             bookings[day] = []
         bookings[day].append(f"{start_time}  Booked")
     return bookings
+
+
+
+# bring back all the bookings for a single customer
+def get_bookings_for_user(username):
+    """to get the days where a user has booked classes for the entry search"""
+    conn = connect()
+    rows = conn.execute(
+        """
+        SELECT class_date, start_time
+        FROM customers as c
+        INNER JOIN bookings as b
+        on c.id = b.customer_id
+        WHERE username = ?
+        """,(username,),
+    ).fetchall()
+    conn.close()
+
+    user_bookings = {}
+    for class_date, start_time in rows:                 # we need to unpack the dates and times because they look like ("2026-12-05", "17:00") from fetchall
+        day = date.fromisoformat(class_date)            # "2026-12-05" -> date(2026, 12, 5)
+        if day not in user_bookings:
+            user_bookings[day] = []
+        user_bookings[day].append(f"{start_time}  Booked")
+    return user_bookings
+
+
