@@ -278,6 +278,9 @@ class SchedulePage(ctk.CTkFrame):
         else:
             self.booking_message.configure(text="That time is taken. Pick another.")
 
+
+
+
     def cancel_booking(self):
             if not self.app.check_signed_in():
                 self.booking_message.configure(text="Please sign in before canceling.")
